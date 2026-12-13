@@ -85,6 +85,9 @@ body {
 
 .card {
 	position: 	absolute;
+	touch-action: none;   /* touch drags move cards instead of scrolling */
+	-webkit-user-select: none;
+	user-select: none;
 	transition: left 400ms, top 400ms, box-shadow 200ms;
 	-webkit-transition: left 400ms, top 400ms, box-shadow 200ms;
 	box-shadow: 0;
@@ -198,4 +201,11 @@ select {
 .instant .card, .instant .card img {
 	transition: none !important;
 	-webkit-transition: none !important;
+}
+
+/* follows the pointer with no delay while dragged */
+.card.dragging {
+	transition: none;
+	-webkit-transition: none;
+	box-shadow: 2px 6px 16px rgba(0,0,0,.35);
 }

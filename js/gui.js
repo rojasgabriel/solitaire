@@ -39,7 +39,7 @@ buttons.init = function() {
 	message.onclick = function() { Game.say(""); };
 }
 
-const HELP_TEXT  = "Click a card, then click where it should go. Double-click or right-click sends a card to the top piles. " +
+const HELP_TEXT  = "Drag a card where it should go, or click it and then click the destination. Double-click or right-click sends a card to the top piles. " +
                    "Keys: H hint, Ctrl+Z undo, Ctrl+Y redo, F2 new game. Your game is saved as you play.";
 const ABOUT_TEXT = "Klondike by louniss (github.com/louniss/solitaire), improved at github.com/rojasgabriel/solitaire.";
 

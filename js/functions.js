@@ -157,7 +157,7 @@ function createCard(suit, rank, zIndex) {
 	card.style.top = top + "px";
 	card.style.zIndex = zIndex;
 	
-	card.setAttribute("draggable", "true");
+	card.setAttribute("draggable", "false");
 	card.setAttribute("suit", suit);
 	card.setAttribute("rank", rank);
 	card.setAttribute("type", "back");

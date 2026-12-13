@@ -1,6 +1,7 @@
 'use strict';
 
 // Self-checks. Open index.html#test: the page title becomes PASS or FAIL.
+// index.html#drag drags cards with synthetic pointer events (a legal move, an illegal one, then a click).
 // index.html#sim plays 100 games by following the hints and reports what happened.
 (function() {
 	var C = function(r, s, up) { return {r: r, s: s, up: up !== false}; };
@@ -46,5 +47,26 @@
 			if(step == 3000) capped++;
 		}
 		document.title = "won " + won + " stuck " + stuck + " capped " + capped + " illegal " + bad + " slowest check " + worst.toFixed(1) + "ms";
+	}
+
+	if(location.hash == "#drag") {
+		localStorage.removeItem("solitaire-game");
+		var okd=[], ev=function(type,el,x,y){var e=new PointerEvent(type,{bubbles:true,clientX:x,clientY:y,button:0,pointerId:1,isPrimary:true});el.dispatchEvent(e)};
+		var clickEl=function(el){el.dispatchEvent(new MouseEvent("click",{bubbles:true}))};
+		var drag=function(cardObj,holder){var el=id(cardObj.id),x0=cardObj.left+5,y0=cardObj.top+5,c=Sltr.coords[holder];
+		  var tx=c.left+Sltr.width/2, ty=(Sltr.data[holder].length?Sltr.data[holder].lastKey().top:c.top)+Sltr.height/2+Sltr.marginTop;
+		  ev("pointerdown",el,x0,y0); ev("pointermove",el,x0+20,y0+20); ev("pointermove",el,x0+(tx-cardObj.left-Sltr.width/2),y0+(ty-cardObj.top-Sltr.height/2)); ev("pointerup",el,x0+(tx-cardObj.left-Sltr.width/2),y0+(ty-cardObj.top-Sltr.height/2)); clickEl(el);};
+		// 1. a legal move by drag
+		var n, tries=0; do { Game.new(); n=Solver.next(); tries++; } while(!(n&&n.from&&n.from.holder>=HOLDERS.PILE_ONE&&n.to.holder>=HOLDERS.PILE_ONE) && tries<200);
+		var mover=Sltr.data[n.from.holder][n.from.index], h0=Sltr.hisIndex;
+		drag(mover, n.to.holder);
+		okd.push(mover.holder===n.to.holder, Sltr.hisIndex===h0+1, document.getElementsByClassName("selected").length===0);
+		// 2. an illegal drop slides back: a top card onto a column where it doesn't fit
+		var src, dst, i, j; for(i=HOLDERS.PILE_ONE;i<=HOLDERS.PILE_SEVEN&&!dst;i++){var tc=Sltr.data[i].lastKey(); if(!tc) continue; for(j=HOLDERS.PILE_ONE;j<=HOLDERS.PILE_SEVEN;j++){ if(j===i) continue; var to=newInstance(Sltr.data[j].lastKey())||{holder:j}; var fr=newInstance(tc); if(!Game.validateMove(fr,to,Game.getMoveType(fr,to))){src=tc;dst=j;break;} }}
+		var h1=Sltr.hisIndex, l0=src.left, t0=src.top; drag(src,dst);
+		okd.push(src.holder!==dst, Sltr.hisIndex===h1, Math.abs(parseFloat(id(src.id).style.left)-l0)<0.01, Math.abs(parseFloat(id(src.id).style.top)-t0)<0.01);
+		// 3. a plain click still selects
+		clickEl(id(src.id)); okd.push(document.getElementsByClassName("selected").length===1);
+		document.title="DRAG "+(okd.every(Boolean)?"PASS":"FAIL "+okd.map(Number).join(""));
 	}
 })();

@@ -4,37 +4,85 @@ function preventDefault(event){
 	event.preventDefault();
 }
 
+// the browser's own image dragging would get in the way of ours
 function dragCardStart(event) {
 	event.preventDefault();
-	clearClick();
-	
-	console.log("drag start");
-	
 }
 
-function dragCard(event) {
-	
+/*
+  Drag and drop, with pointer events so it works with a mouse, a trackpad and touch.
+  Press on a face-up card (in a column it takes the cards on top of it along), move,
+  and let go over the destination. The drop goes through the same rules as a click
+  move; if it isn't allowed, the cards slide back.
+*/
+var Drag = null;
+
+function dragDown(event) {
+	var clicked = get(event), pile, start;
+	if(!clicked || clicked.rank == undefined || event.button > 0 || Cpu.isPlaying) return;
+	pile  = Sltr.data[clicked.holder];
+	start = clicked.holder >= HOLDERS.PILE_ONE ? clicked.index : pile.length - 1;  // waste and top piles: top card only
+	if(start != clicked.index) return;
+	Drag = {from: clicked, cards: pile.slice(start), x: event.clientX, y: event.clientY, moving: false};
 }
 
-function dragCardChilds() {
-	
+function dragMove(event) {
+	var dx, dy;
+	if(!Drag) return;
+	dx = event.clientX - Drag.x;
+	dy = event.clientY - Drag.y;
+	if(!Drag.moving) {
+		if(Math.abs(dx) + Math.abs(dy) < 5) return;   // a small wobble is still a click
+		Drag.moving = true;
+		clearClick();
+		Drag.cards.forEach(function(cardObj, n) {
+			var card = id(cardObj.id);
+			card.classList.add("dragging");
+			card.style.zIndex = 1000 + n;
+		});
+	}
+	Drag.cards.forEach(function(cardObj) { setCardLeftTop(id(cardObj.id), cardObj.left + dx, cardObj.top + dy); });
 }
 
-function dropCard(event) {
-	
+function dragUp(event) {
+	var drag = Drag, cx, cy, holder, to, flag, done = 0;
+	Drag = null;
+	if(!drag || !drag.moving) return;
+	Sltr.justDragged = true;  // the click that follows the drop is not a click move
+	setTimeout(function() { Sltr.justDragged = false; }, 0);
+
+	// the destination is the column or top pile under the middle of the dragged card
+	cx = drag.cards[0].left + event.clientX - drag.x + Sltr.width / 2;
+	cy = drag.cards[0].top  + event.clientY - drag.y + Sltr.height / 2;
+	holder = event.type == "pointercancel" ? null : dropHolder(cx, cy);
+
+	drag.cards.forEach(function(cardObj) { id(cardObj.id).classList.remove("dragging"); });
+	if(holder != null && holder != drag.from.holder) {
+		to   = newInstance(Sltr.data[holder].lastKey()) || {holder: holder};
+		flag = Game.validateMove(drag.from, to, Game.getMoveType(drag.from, to));
+		if(flag) done = Game.makeMove(drag.from, to, flag, OVERRIDE | RECORD);
+	}
+	if(!done) drag.cards.forEach(function(cardObj) {   // not allowed: slide back
+		var card = id(cardObj.id);
+		setCardLeftTop(card, cardObj.left, cardObj.top);
+		setTimeout(function() { card.style.zIndex = cardObj.index; }, 400);
+	});
 }
 
-function allowDrop(event) {
-	
-}
-
-function denyDrop(event) {
-	
+function dropHolder(x, y) {
+	var holder, c, half = MARGIN / 2;
+	for(holder = HOLDERS.ACE_ONE; holder <= HOLDERS.PILE_SEVEN; holder++) {
+		c = Sltr.coords[holder];
+		if(x < c.left - half || x > c.left + Sltr.width + half) continue;
+		if(holder <= HOLDERS.ACE_FOUR ? (y >= c.top - half && y <= c.top + Sltr.height + half) : y >= c.top - half) return holder;
+	}
+	return null;
 }
 
 function click(event) {
 	var functions = [firstClick, secondClick];
-	
+
+	if(Sltr.justDragged) { Sltr.justDragged = false; return clearClick(); }
 	functions[Sltr.click^=1](event);
 }
 
