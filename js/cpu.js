@@ -9,13 +9,9 @@ Cpu.text       = ["CPU Play", "Human Play"];
 Cpu.interval   = null;
 
 Cpu.allMoves    = [];
-Cpu.usefulMoves = [];
-Cpu.hintMoves   = [];
 
 Cpu.resetData = function() {
 	Cpu.allMoves    = [];
-	Cpu.usefulMoves = [];
-	Cpu.hintMoves   = [];
 }
 
 Cpu.generateMoves = function() {
@@ -95,53 +91,15 @@ Cpu.generateMoves = function() {
 	}
 }
 
-Cpu.filterMoves = function() {
-	var move, index, reserved;
-	const FROM_HOLDER = 0, TO_HOLDER = 1;
-	reserved = [[], []];
-	
-	for(index = 0; index < Cpu.allMoves.length; index++) {
-		move = Cpu.allMoves[index];
-		
-		if(reserved[FROM_HOLDER].indexOf(move.from.holder) != -1 || 
-		   reserved[TO_HOLDER].indexOf(move.to.holder)     != -1 ||
-		   
-		   reserved[FROM_HOLDER].indexOf(move.to.holder)   != -1 || 
-		   reserved[TO_HOLDER].indexOf(move.from.holder)   != -1) continue;
-		
-		reserved[FROM_HOLDER].push(move.from.holder);
-		reserved[TO_HOLDER].push(move.to.holder);
-		
-		Cpu.usefulMoves.push(move);
-	}
-}
-
-Cpu.putHintMoves = function() {
-	var index, holder, cardIndex, move;
-	
-	for(index = 0; index < Cpu.usefulMoves.length; index++) {
-		move      = Cpu.usefulMoves[index];
-		holder    = move.from.holder;
-		cardIndex = move.from.index;
-		
-		Cpu.hintMoves[cardIndex + (MAX_HOLDER_COUNT*holder)] = move;
-	}
-}
-
+// The CPU plays the same move Hint would show. It stops on its own when the game is won or stuck.
 Cpu.makeMove = function() {
-	var move;
-	if(!Cpu.usefulMoves[0]) {
-		Cpu.generateMoves();
-		Cpu.filterMoves();
-	}
-	
+	var next = Solver.next(), from, to;
 	clearClick();
-	if(!Cpu.usefulMoves[0]) {
-		Game.deckClick(OVERRIDE | RECORD);
-		return 0;
-	}
-	move = Cpu.usefulMoves.shift();
-	return Game.makeMove(move.from, move.to, move.flag, OVERRIDE | RECORD);
+	if(!next || next.unknown) return Cpu.playOrStop[0]();
+	if(next.draw) return Game.deckClick(OVERRIDE | RECORD);
+	from = newInstance(Sltr.data[next.from.holder][next.from.index]);
+	to   = newInstance(Sltr.data[next.to.holder].lastKey()) || {holder: next.to.holder};
+	return Game.makeMove(from, to, Game.validateMove(from, to, Game.getMoveType(from, to)), OVERRIDE | RECORD);
 }
 
 Cpu.playOrStop[0] = function() {

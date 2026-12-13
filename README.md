@@ -13,7 +13,7 @@ Open `index.html` in a browser; there is nothing to build or install.
 * Win message and sound
 * Your game is saved as you play and picks up where you left off
 * Statistics: games played and won
-* A CPU player
+* A CPU player that plays the same moves Hint suggests
 * Fits the window, and re-fits when it's resized
 
 ### Added in this fork

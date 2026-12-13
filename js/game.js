@@ -516,7 +516,7 @@ Game.check = function() {
 	if(Sltr.hisIndex > 0 && !Game.counted) { Game.counted = true; stats.played++; }
 	if(won && !Game.wonCounted) {
 		Game.wonCounted = true; stats.won++;
-		if(userSettings.sound) Game.winSound.play();
+		if(userSettings.sound) Game.winSound.play().catch(function() {});   // browsers block sound before the first click
 	}
 	localStorage.setItem("solitaire-stats", JSON.stringify(stats));
 

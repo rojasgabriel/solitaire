@@ -2,7 +2,7 @@
 
 // Self-checks. Open index.html#test: the page title becomes PASS or FAIL.
 // index.html#drag drags cards with synthetic pointer events (a legal move, an illegal one, then a click).
-// index.html#sim plays 100 games by following the hints and reports what happened.
+// index.html#sim lets the CPU (which follows the hints) play 100 games and reports what happened.
 (function() {
 	var C = function(r, s, up) { return {r: r, s: s, up: up !== false}; };
 	var D = SUITS.diamonds, Cl = SUITS.clubs, H = SUITS.hearts, S = SUITS.spades;
@@ -29,7 +29,7 @@
 	}
 
 	if(location.hash == "#sim") {
-		var won = 0, stuck = 0, capped = 0, bad = 0, worst = 0, g, step, t0, next, from, to, type;
+		var won = 0, stuck = 0, capped = 0, bad = 0, worst = 0, g, step, t0, next, from, to;
 		for(g = 0; g < 100; g++) {
 			Sltr.drawCount = userSettings.drawCount = g % 2 ? 3 : 1;
 			Game.new();
@@ -38,11 +38,9 @@
 				t0 = performance.now(); next = Solver.next(); worst = Math.max(worst, performance.now() - t0);
 				if(!next) { stuck++; break; }
 				if(next.unknown) { capped++; break; }
-				if(next.draw) { Game.deckClick(OVERRIDE | RECORD); continue; }
-				from = newInstance(Sltr.data[next.from.holder][next.from.index]);
-				to   = newInstance(Sltr.data[next.to.holder].lastKey()) || {holder: next.to.holder};
-				type = Game.getMoveType(from, to);
-				if(!Game.makeMove(from, to, Game.validateMove(from, to, type), OVERRIDE | RECORD)) { bad++; break; }
+				if(!next.draw) { from = Sltr.data[next.from.holder][next.from.index]; to = next.to.holder; }
+				var made = Cpu.makeMove();                       // a draw returns nothing; a move returns its flags
+				if(!next.draw && (!made || from.holder != to)) { bad++; break; }
 			}
 			if(step == 3000) capped++;
 		}
