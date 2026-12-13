@@ -67,12 +67,15 @@ Game.new = function() {
 	Game.shuffle();
 	Game.createDeck();
 	Game.placeCards();
+	Game.counted = Game.wonCounted = false;
+	Game.changed();
 }
 
 Game.replay = function() {
 	Game.destroy();
 	Game.createDeck();
 	Game.placeCards();
+	Game.changed();
 }
 
 Game.deckClick = function(status) {
@@ -122,6 +125,7 @@ Game.deckClick = function(status) {
 	
 	Sltr.redoHis[Sltr.hisIndex] = {func: "Game.deckClick", args : null};
 	++Sltr.hisIndex;
+	Game.changed();
 }
 
 Game.regroup = function(status) {
@@ -153,6 +157,7 @@ Game.regroup = function(status) {
 	
 	Sltr.redoHis[Sltr.hisIndex] = {func: "Game.regroup", args: null};
 	++Sltr.hisIndex;
+	Game.changed();
 }
 
 Game.getMoveType = function(from, to) {
@@ -341,6 +346,7 @@ Game.makeMove = function(from, to, flag, status) {
 	
 	Sltr.redoHis[Sltr.hisIndex] = {func: "Game.makeMove", "from": from, "to": to, "flag": flag};
 	++Sltr.hisIndex;
+	Game.changed();
 	
 	return flag;
 }
@@ -435,6 +441,7 @@ Game.undo = function() {
 	Sltr.history[Sltr.hisIndex] = [];
 	enableRedo();
 	if(Sltr.hisIndex == 0) disableUndo();
+	Game.changed();
 	
 }
 
@@ -462,54 +469,97 @@ Game.redo = function() {
 	enableUndo();
 	action = Sltr.redoHis[Sltr.hisIndex];
 	if(!action) disableRedo();
+	Game.changed();
 }
 
+// Shows the next move: the card glows blue and its destination orange. "Draw" lights up the deck.
 Game.hintMove = function() {
-	console.log("hintMove()");
+	var next = Solver.next(), from, to;
+	clearClick();
+	if(!next) return Game.say(Game.STUCK);
+	if(next.unknown) return 0;
+	if(next.draw) {
+		from = Sltr.data[HOLDERS.STACK].lastKey();
+		Game.glow(from ? id(from.id) : stack, "hint_from");
+		return 0;
+	}
+	from = Sltr.data[next.from.holder][next.from.index];
+	to   = Sltr.data[next.to.holder].lastKey();
+	Game.glow(id(from.id), "hint_from");
+	Game.glow(to ? id(to.id) : id(HOLDERS_NAMES[next.to.holder]), "hint_to");
 }
 
+Game.glow = function(elm, cls) {
+	elm.classList.add(cls);
+	setTimeout(function() { elm.classList.remove(cls); }, 1500);
+}
+
+Game.STUCK = "No moves left that can win this game. Undo, or start a new game.";
+
+Game.say = function(text) {
+	message.textContent = text || "";
+	message.style.display = text ? "block" : "none";
+}
+
+// Runs after every move, undo and redo (batched): win and no-moves messages, stats, auto-save.
+Game.changed = function() {
+	clearTimeout(Game.changedTimer);
+	Game.changedTimer = setTimeout(Game.check, 0);
+}
+
+Game.check = function() {
+	var won, next, stats;
+	won  = Sltr.data.slice(HOLDERS.ACE_ONE, HOLDERS.ACE_FOUR + 1).every(function(p) { return p.length == 13; });
+	next = won ? 1 : Solver.next();
+	stats = Game.stats();
+
+	if(Sltr.hisIndex > 0 && !Game.counted) { Game.counted = true; stats.played++; }
+	if(won && !Game.wonCounted) {
+		Game.wonCounted = true; stats.won++;
+		if(userSettings.sound) Game.winSound.play();
+	}
+	localStorage.setItem("solitaire-stats", JSON.stringify(stats));
+
+	Game.say(won ? "You won in " + Sltr.hisIndex + " moves!" : next ? "" : Game.STUCK);
+	if((won || !next) && Cpu.isPlaying) Cpu.playOrStop[0]();
+	Game.save();
+}
+
+Game.winSound = new Audio("audio/Winning.mp3");
+
+Game.stats = function() {
+	return JSON.parse(localStorage.getItem("solitaire-stats") || '{"played":0,"won":0}');
+}
+
+Game.showStats = function() {
+	var s = Game.stats();
+	Game.say("Played " + s.played + " · Won " + s.won + (s.played ? " (" + Math.round(100 * s.won / s.played) + "%)" : ""));
+}
+
+// The game is saved after every move as the shuffled deck plus the moves made, and replayed on load.
 Game.save = function() {
-	
+	localStorage.setItem("solitaire-game", JSON.stringify({
+		deck: Sltr.deck, draw: Sltr.drawCount, moves: Sltr.redoHis.slice(0, Sltr.hisIndex),
+		counted: Game.counted, wonCounted: Game.wonCounted
+	}));
 }
 
 Game.load = function() {
-	
+	var saved = JSON.parse(localStorage.getItem("solitaire-game") || "null"), drawSetting;
+	if(!saved) return false;
+	document.body.classList.add("instant");
+	drawSetting = userSettings.drawCount;
+	userSettings.drawCount = saved.draw;
+	Sltr.deck = saved.deck;
+	Game.replay();
+	userSettings.drawCount = drawSetting;
+	saved.moves.forEach(function(m) {
+		if(m.func == "Game.deckClick") Game.deckClick(OVERRIDE | RECORD);
+		else if(m.func == "Game.regroup") Game.regroup(OVERRIDE | RECORD);
+		else Game.makeMove(m.from, m.to, m.flag, OVERRIDE | RECORD);
+	});
+	Game.counted = saved.counted;
+	Game.wonCounted = saved.wonCounted;
+	setTimeout(function() { document.body.classList.remove("instant"); }, 50);
+	return true;
 }
-
-Game.timer = function() {
-	console.log("timer is ticking..");
-}
-
-Game.collectStatictics = function() {
-	console.log("collectStatictics()");
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

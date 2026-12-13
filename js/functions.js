@@ -8,7 +8,7 @@ function setNewSize() {
 	var  width, height, marginTop, marginLeft;
 	
 	width = window.innerWidth;
-	width = (width / 7) - MARGIN;
+	width = ((width - MARGIN) / 7) - MARGIN;  // seven columns plus the outer margin fit exactly
 	
 	width < 100 || (width = 100);
 	
@@ -29,7 +29,7 @@ function changeCoords() {
 	width = Sltr.width;
 	height= Sltr.height;
 	left  = MARGIN;
-	top   = TOP_START;
+	top   = Math.max(TOP_START, controls.offsetHeight + MARGIN);  // below the buttons, however many rows they take
 	
 	Sltr.coords[HOLDERS.STACK].left = left;
 	Sltr.coords[HOLDERS.STACK].top = top;
@@ -79,6 +79,29 @@ function resizeElements() {
 function resize() {
 	changeCoords();
 	resizeElements();
+}
+
+// Re-fits the table to the window: resizes every card and puts it back in its place.
+function relayout() {
+	var holder, pile, left, top, fan, index, cardObj, card;
+	resize();
+	for(holder = 0; holder < Sltr.data.length; holder++) {
+		pile = Sltr.data[holder];
+		top  = Sltr.coords[holder].top;
+		for(index = 0; index < pile.length; index++) {
+			cardObj = pile[index];
+			left = Sltr.coords[holder].left;
+			fan  = index - (pile.length - 1 - Sltr.lCount);  // the drawn cards fan out to the right
+			if(holder == HOLDERS.THREE_CARDS && fan > 0) left += fan * Sltr.marginLeft;
+			card = id(cardObj.id);
+			card.style.width  = Sltr.width + "px";
+			card.style.height = Sltr.height + "px";
+			cardObj.left = left;
+			cardObj.top  = top;
+			setCardLeftTop(card, left, top);
+			if(holder >= HOLDERS.PILE_ONE) top += cardObj.hidden ? MARGIN : Sltr.marginTop;
+		}
+	}
 }
 
 function fillRanksSuits() {
@@ -266,6 +289,7 @@ function addCardEvents(cardObj, status) {
 	card.setAttribute("type", "face");
 	card.addEventListener("dragstart", dragCardStart);
 	card.addEventListener("contextmenu", autoMoveCard);
+	card.addEventListener("dblclick", autoMoveCard);
 }
 
 function removeCardEvents(cardObj, status) {
@@ -285,6 +309,7 @@ function removeCardEvents(cardObj, status) {
 	card.setAttribute("type", "back");
 	card.removeEventListener("dragstart", dragCardStart);
 	card.removeEventListener("contextmenu", autoMoveCard);
+	card.removeEventListener("dblclick", autoMoveCard);
 }
 
 function highestZIndex(cardObj, status) {

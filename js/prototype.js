@@ -5,16 +5,12 @@ Audio.prototype.stop = function() {
 	this.pause();
 }
 
+// Fisher-Yates: every order of the deck is equally likely.
 Array.prototype.shuffle = function() {
-	var index, randIndex, currentKey, arr, length;
+	var arr = this, index, randIndex, currentKey;
 	
-	arr = this;
-	length = arr.length;
-	index = 0;
-	
-	for(index = 0; index < length; index++) {
-		randIndex = Math.floor(Math.random()*length);
-		
+	for(index = arr.length - 1; index > 0; index--) {
+		randIndex = Math.floor(Math.random() * (index + 1));
 		currentKey = arr[index];
 		arr[index] = arr[randIndex];
 		arr[randIndex] = currentKey;

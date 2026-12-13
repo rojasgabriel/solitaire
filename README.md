@@ -1,15 +1,31 @@
 # solitaire
-Solitaire (Klondike) card game, written in JavaScript.
+Solitaire (Klondike) card game, written in JavaScript. Forked from [louniss/solitaire](https://github.com/louniss/solitaire).
 
-### Demo
+Open `index.html` in a browser; there is nothing to build or install.
 
-Give it a try: [https://louniss.github.io/solitaire/](https://louniss.github.io/solitaire/)
+### Features
 
-### Features:
+* Draw 1 or 3 cards (Settings)
+* Click a card, then click where it goes; double-click or right-click sends it to the top piles
+* Undo and redo (Ctrl+Z, Ctrl+Y)
+* **Hint** (H): shows the next move that gets the game somewhere
+* **No more moves**: tells you as soon as the game can't be won from where you are
+* Win message and sound
+* Your game is saved as you play and picks up where you left off
+* Statistics: games played and won
+* A CPU player
+* Fits the window, and re-fits when it's resized
 
-* Undo and redo moves
-* Click and move
-* A playing bot
-* Right click auto hint move
+### Added in this fork
 
-Works good under chrome and firefox, should work fine under IE.
+The original left Hint, Save, Statistics, Help, About and the sound button unfinished, and had no win check.
+This fork finishes them and adds `js/solver.js`, which drives both Hint and the no-moves message. It searches
+every arrangement reachable by moving face-up cards (including taking cards back down from the top piles) and
+reports the first step towards progress: playing a deck card, turning a card over, or winning. If there is none,
+the game is over. It never peeks at face-down cards. Also fixed: the shuffle wasn't uniform, the rightmost column
+could be cut off, and settings used `eval`.
+
+### Tests
+
+* `index.html#test`: solver checks; the page title says PASS or FAIL
+* `index.html#sim`: plays 100 games by following the hints and reports wins, stuck games and the slowest check

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title></title>
+    <title>Solitaire</title>
 	<link rel="stylesheet" href="css/style.css" type="text/css">
 
 </head>
@@ -24,11 +24,10 @@
 	  <button title="CTRL+Y" id="redo_button" disabled="true">redo</button>
 	  <button title="turn on or off the sounds" id="sound_button">sounds on</button>
 	  <button title="H" id="hint_button">hint</button>
-	  <button title="save  the current game" id="save_button">save</button>
 	  <button title="" id="statistics_button">statistics</button>
 	  <button title="Change the game settings" id="settings_button">settings</button>
 	  <button title="How to play" id="help_button">Help</button>
-      <button title="" id="about_button">about</button>
+	  <button title="" id="about_button">about</button>
 	</div>
 	
 	<div id="settings_menu">
@@ -37,7 +36,7 @@
 	    <tr>
 		  <td>Draw: </td>
 		  <td>
-		    <select onchange="settings_values.value += 'userSettings.drawCount = ' + this.options[this.selectedIndex].value + ';' ">
+		    <select id="draw_select">
 			  <option value="3">3 cards</option>
 			  <option value="1">1 card</option>
 			</select>
@@ -46,8 +45,8 @@
 		
 		<tr>
 		<td>CPU speed: </td>
-		  <td><!-- hack -->
-		    <select onchange="settings_values.value += 'userSettings.cpuSpeed = ' + this.options[this.options.selectedIndex].value + ';' ">
+		  <td>
+		    <select id="speed_select">
 			  <option value="500">slow</option>
 			  <option value="250">normal</option>
 			  <option value="80">fast</option>
@@ -57,9 +56,10 @@
 	  </table>
 	  <button style="margin:0;" id="apply_button">OK</button>
 	 <br>changes are applied in the next game
-	  <input type="hidden" id="settings_values">
 	</div>
 	
+	<div id="message"></div>
+
 	<div parent="0" id="stack" class="card_holder"></div>
 	<div parent="1" id="three_cards" class="card_holder"></div>
 	
@@ -86,6 +86,7 @@
 	<script type="text/javascript" src="js/gui.js"></script>
 	<script type="text/javascript" src="js/debug.js"></script>
 	<script type="text/javascript" src="js/cpu.js"></script>
+	<script type="text/javascript" src="js/solver.js"></script>
 	<script type="text/javascript" src="js/main.js"></script>
 	<script type="text/javascript" src="js/testing.js"></script>
   </body>

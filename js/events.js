@@ -125,14 +125,11 @@ function autoMoveCard(event) {
 	holder = Number(card.getAttribute("holder"));
 	cardIndex = Number(card.getAttribute("index"));
 	
+	// first legal move for this card; the list puts moves to the top piles first
 	Cpu.generateMoves();
-	Cpu.filterMoves();
-	Cpu.putHintMoves();
-	
-	move = Cpu.hintMoves[cardIndex + (MAX_HOLDER_COUNT*holder)];
+	move = Cpu.allMoves.find(function(m) { return m.from.holder == holder && m.from.index == cardIndex; });
+	Cpu.resetData();
 	if(!move) return 0;
-	
-	Cpu.hintMoves = [];
 	return Game.makeMove(move.from, move.to, move.flag, OVERRIDE | RECORD);
 }
 

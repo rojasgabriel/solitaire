@@ -178,3 +178,24 @@ div#full {
 select {
 	width: 100px;
 }
+#message {
+	display: none;
+	position: fixed;
+	left: 50%;
+	bottom: 16px;
+	transform: translateX(-50%);
+	max-width: 90%;
+	padding: 10px 16px;
+	background: #fff;
+	border-radius: 5px;
+	box-shadow: 0 2px 12px rgba(0,0,0,.3);
+	z-index: 99998;
+	cursor: pointer;
+	text-align: center;
+}
+
+/* no animation while a saved game is being replayed */
+.instant .card, .instant .card img {
+	transition: none !important;
+	-webkit-transition: none !important;
+}
